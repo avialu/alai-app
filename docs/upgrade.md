@@ -60,3 +60,12 @@ Small slices, each tested and pushed on its own:
 - **One branch and one PR, a commit per slice.** The script asked for a PR per slice; Avia asked to push everything to one branch without stopping.
 - **The plain phone-app look stays.** `SPEC.md` asks for a regular, familiar look, so there is no new font or layout. The one bold element is the moment the product is about: the three decisions, in the green, yellow and blue of the ALAI icon.
 - **No new dependency.** The browser checks ran from outside the repo. The app stays with no build step and no runtime packages.
+- **Lesson rules and DOM helpers left `app.js`.** `plan.js` chooses the next lesson and is tested; `dom.js` holds the building blocks. The screens stay together in `app.js`.
+- **Leftover texts and styles from the AI-server days were removed.** The old event names stay in `admin.js`, because old events in the database still use them.
+
+### Speed log
+Slow phone connection (150 ms, 1.6 Mbit/s) and a processor four times slower, in the local server.
+
+| Idea | Before → after | Verdict |
+|---|---|---|
+| Ask for all scripts at once (`modulepreload`) | first screen 1,070 → 790 ms; repeat visit 910 → 660 ms | kept |

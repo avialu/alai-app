@@ -14,13 +14,21 @@
 <meta name="apple-mobile-web-app-title" content="ALAI">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="app.css">
+<!-- Every file app.js needs, so that the browser asks for all of them at once. A test keeps this list complete. -->
+<link rel="modulepreload" href="js/dom.js">
+<link rel="modulepreload" href="js/plan.js">
+<link rel="modulepreload" href="js/i18n.js">
+<link rel="modulepreload" href="js/state.js">
+<link rel="modulepreload" href="js/api.js">
+<link rel="modulepreload" href="js/track.js">
+<link rel="modulepreload" href="js/speech.js">
+<link rel="modulepreload" href="locales/he.js">
 </head>
 <body>
 <header id="top"></header>
 <main id="main" tabindex="-1"></main>
 <footer id="bottom"></footer>
 <dialog id="help" aria-labelledby="help-title"></dialog>
-<div id="live" class="sr" aria-live="polite"></div>
 <noscript>כדי להשתמש ב-ALAI צריך להפעיל JavaScript בדפדפן.</noscript>
 <script type="module" src="js/app.js"></script>
 </body>

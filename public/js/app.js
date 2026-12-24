@@ -1,50 +1,15 @@
 import { t, fill, locale, setGender, setLanguage } from './i18n.js';
 import { state, save, level, adopt, shared, LEVEL_ONE, LEVEL_TWO, pace, note } from './state.js';
+import { h, icon, key, group, go, second, link, p, list, aiBox, myBox, card, docBox, bar } from './dom.js';
+import { lessons, nextLesson, reviewLesson, offerCheck } from './plan.js';
 import { post, config, demo } from './api.js';
 import { track, enterScreen, flush, whenIdle } from './track.js';
 import { canListen, canSpeak, listen, speak, stop } from './speech.js';
 
-const ICONS = {
-  back: '<path d="M9 5l7 7-7 7"/>', next: '<path d="M15 5l-7 7 7 7"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-  home: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>', lessons: '<path d="M4 5.5h6a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H4zM20 5.5h-6a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2h6z"/>',
-  settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
-  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.6v.2"/>',
-  read: '<path d="M4 9.5v5h3.5L12 18V6L7.500 9.5z"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/>', stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>', size: '<path d="M3 18l4.500-12L12 18M4.500 14.500h6M14 18l3-7.500L20 18M15 15.500h4"/>',
-  edit: '<path d="M5 19l1-4L16.500 4.500l3 3L9 18z M14 7l3 3"/>', search: '<circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5 5"/>',
-  mic: '<rect x="9" y="3.500" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>',
-};
 const $ = (id) => document.getElementById(id);
 const main = $('main'), help = $('help');
 const EXTERNAL_URLS = { chatgpt: 'https://chatgpt.com/', gemini: 'https://gemini.google.com/', claude: 'https://claude.ai/' };
 let hint = 'welcome', cfg = null, run = null, stopMic = null;
-
-// ---------- DOM ----------
-function h(tag, props = {}, ...kids) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(props || {})) {
-    if (v == null || v === false) continue;
-    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-    else if (k === 'value') el.value = v;
-    else el.setAttribute(k, v === true ? '' : v);
-  }
-  el.append(...kids.flat(Infinity).filter((x) => x != null && x !== false));
-  return el;
-}
-// Fixed drawings from ICONS only, never text from people or the AI.
-function icon(name) { const s = document.createElement('span'); s.className = `icon ${name}`; s.setAttribute('aria-hidden', 'true'); s.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[name]}</svg>`; return s; }
-// A row in a list, as in a phone's settings screen. Rows always sit inside group().
-const key = (text, onclick, cls = '', small) => h('button', { type: 'button', class: `row ${cls}`, onclick }, h('span', { class: 'label' }, text, small && h('small', {}, small)), icon('check'), icon('next'));
-const group = (...rows) => h('div', { class: 'group' }, rows);
-const go = (text, fn) => h('button', { type: 'button', class: 'button go', onclick: fn }, text);
-const second = (text, fn) => h('button', { type: 'button', class: 'button second', onclick: fn }, text);
-const link = (text, onclick) => h('button', { type: 'button', class: 'link', onclick }, text);
-const p = (text, cls) => h('p', { class: cls }, text);
-const list = (items, tag = 'ul') => h(tag, { class: 'plain' }, items.map((x) => h('li', {}, fill(x))));
-const aiBox = (text, waiting) => h('div', { class: 'bubble ai' }, h('span', { class: 'who' }, 'AI'), h('span', { class: waiting && 'waiting' }, text));
-const myBox = (text) => h('div', { class: 'bubble me' }, h('span', { class: 'sr' }, t('you_label')), text);
-const card = (...kids) => h('div', { class: 'card' }, kids);
-const docBox = (text, label = t('document_title')) => h('div', { class: 'card doc' }, h('span', { class: 'who' }, label), text);
-const announce = (text) => { $('live').textContent = text; };
 
 let boxes = 0;
 function writingBox({ value = '', placeholder = '', label, rows, onEnter }) {
@@ -137,7 +102,7 @@ whenIdle(() => { const b = $('top').querySelector('.help'); b?.classList.remove(
 function openHelp() {
   stop(); track('help_open');
   if (location.hash.startsWith('#/lesson/') && run?.id) note(run.id, 'help');
-  const out = h('div', { 'aria-live': 'polite' });
+  const out = h('div', {});
   const chips = group(locale.ui.help_chips.map((c) => key(fill(c.q), () => {
     chips.hidden = true;
     const result = (clear) => track('help_result', { topic: c.topic, source: 'fixed', clear });
@@ -216,7 +181,6 @@ function onboarding(i) {
   show(`hello/${q.id}`, 'onboarding', p(t('question_of', { n: i + 1, total: qs.length }), 'soft small'), bar((i + 1) / qs.length),
     h('h1', {}, fill(q.title)), q.body && p(fill(q.body)), body, link(t('skip'), () => next()));
 }
-const bar = (x) => h('div', { class: 'progress', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.round(x * 100)}%` }));
 function finishOnboarding() {
   if (state.profile.age === '75+' && state.size === 0) setSize(1);
   state.onboarded = true; save();
@@ -224,30 +188,10 @@ function finishOnboarding() {
 }
 
 // ---------- Home and lessons ----------
-const lessons = () => locale.lessons;
-function order() {
-  const { work, interests = [] } = state.profile, L = lessons(), ids = Object.keys(L);
-  const works = work === 'working' || work === 'both';
-  const liked = ids.filter((id) => interests.includes(L[id].interest));
-  const first = works ? ['intro_app', 'work_email', 'ai_what', 'ai_trust', 'ai_private', 'ai_open', ...liked.slice(0, 1), 'ai_how', 'work_quotes', 'work_summary'] : ['intro_app', liked[0] || 'home_letter', 'ai_what', 'ai_trust', 'ai_private', 'ai_open', liked[1], 'ai_how'];
-  const rest = ids.filter((id) => id !== 'free_task' && (works || L[id].group !== 'work'));
-  return [...new Set([...first.filter(Boolean), ...liked, 'ai_ask', 'ai_sources', 'ai_safe', ...rest, 'free_task'])];
-}
-const nextLesson = () => order().find((id) => !state.done[id]) || 'free_task';
-// Someone who struggled last time gets that lesson again first, once.
-const reviewLesson = () => { const id = state.review; return id && lessons()[id] && pace(id) === 'hard' ? id : null; };
-// Offer the level check to people who likely know the basics already.
-function offerCheck() {
-  const lv = level(); if (lv >= 2 || state.checked?.[lv + 1]) return null;
-  const p = state.profile, done = Object.keys(state.done);
-  const likely = p.experience === 'uses' || p.experience === 'tried' || p.age === 'under55' || (done.length >= 2 && done.slice(-2).every((id) => pace(id) === 'smooth'));
-  return likely ? lv + 1 : null;
-}
-
 function levelBlock() {
   const now = level();
   const need = now === 0 ? LEVEL_ONE : LEVEL_TWO, missing = need.filter((id) => !state.done[id]).map((id) => `"${fill(lessons()[id].title)}"`);
-  const line = now === 2 ? locale.ui.level_next[2] : t('level_next_core', { names: missing.join(', ') });
+  const line = now === 2 ? t('level_all_done') : t('level_next_core', { names: missing.join(', ') });
   return [h('h2', {}, t('level_title')), card(h('ol', { class: 'levels' }, locale.ui.level_names.map((name, i) =>
     h('li', { class: i <= now && 'on', 'aria-current': i === now && 'step' }, fill(name), i === 3 && h('div', {}, t('level_later'))))), p(line, 'soft'))];
 }
@@ -306,6 +250,16 @@ const to = (step) => nav(`lesson/${run.id}/${step}`);
 const skipExternal = () => (run.v.fallback ? link(t('external_skip'), () => to('done')) : link(t('home'), () => nav('home')));
 const place = (step) => `lesson/${run.id}/${step}`;
 
+// Copies a message and says under the button whether it worked.
+function copyButton(label, message, after = () => {}) {
+  const status = h('div', { 'aria-live': 'polite' });
+  return [second(label, async () => {
+    let ok = true;
+    try { await navigator.clipboard.writeText(message); } catch { ok = false; }
+    status.replaceChildren(p(t(ok ? 'external_copied' : 'external_copy_fail'), 'note'));
+    after(ok);
+  }), status];
+}
 // One of the three decisions, with its own colour and drawing.
 function decision(choice, drawing, next) {
   const row = key(t(`decide_${choice}`), () => { track('decision', { choice }); to(next); }, 'nav');
@@ -379,12 +333,11 @@ const steps = {
   setup() {
     const S = locale.setup, id = run.ext || state.profile.ai_app || 'chatgpt', name = locale.external[id], app = locale.apps[id];
     const device = isPhone ? (state.look === 'ios' ? 'ios' : 'android') : 'computer';
-    const note = h('div', { 'aria-live': 'polite' });
     show(place('setup'), 'setup', h('h1', {}, fill(S.steps_title, { name })),
       device === 'android' && id === 'gemini' && p(fill(S.gemini_android), 'note'),
       h('ol', { class: 'plain' }, S[device].map((x) => h('li', {}, fill(x, { search: app.search, maker: app.maker })))),
       myBox(S.first_message),
-      second(S.copy, async () => { let ok = true; try { await navigator.clipboard.writeText(S.first_message); } catch { ok = false; } note.replaceChildren(p(t(ok ? 'external_copied' : 'external_copy_fail'), 'note')); }), note,
+      copyButton(S.copy, S.first_message),
       device === 'computer' && h('a', { class: 'button second', href: EXTERNAL_URLS[id], target: '_blank', rel: 'noopener', onclick: () => { track('external', { app: id, step: 'setup_opened' }); flush(); } }, fill(S.open_site, { name })),
       go(S.done, () => { track('external', { app: id, step: 'setup_done' }); to('explain'); }),
       link(S.stuck, () => { track('external', { app: id, step: 'setup_stuck' }); openHelp(); }), link(S.other, () => to('pick')));
@@ -397,10 +350,9 @@ const steps = {
   external_steps() {
     const name = locale.external[run.ext] || locale.external.chatgpt;
     const message = `${run.message}${run.v.doc ? `\n\n${run.v.doc}` : ''}`;
-    const note = h('div', { 'aria-live': 'polite' });
     show(place('external_steps'), 'external_steps', h('h1', {}, t('external_steps_title', { name })), docBox(message, t('external_message')),
       h('ol', { class: 'plain' },
-        h('li', {}, second(t('external_copy'), async () => { let ok = true; try { await navigator.clipboard.writeText(message); } catch { ok = false; } note.replaceChildren(p(t(ok ? 'external_copied' : 'external_copy_fail'), 'note')); track('external', { step: ok ? 'copied' : 'copy_failed' }); }), note),
+        h('li', {}, copyButton(t('external_copy'), message, (ok) => track('external', { step: ok ? 'copied' : 'copy_failed' }))),
         h('li', {}, h('a', { class: 'button second', href: EXTERNAL_URLS[run.ext] || EXTERNAL_URLS.chatgpt, target: '_blank', rel: 'noopener', onclick: () => { track('external', { app: run.ext, step: 'opened' }); flush(); } }, t('external_open', { name }))),
         h('li', {}, p(t('external_paste_howto', { name }))),
         run.fix && h('li', {}, p(t('external_then_fix')), myBox(t('fix_prefix') + run.fix))),
