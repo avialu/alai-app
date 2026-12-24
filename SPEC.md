@@ -47,6 +47,7 @@ The user taps what isn't clear and gets a fixed answer, including an explanation
 ## Tracking and privacy
 Saved: Google name and email, the getting-to-know-you answers, screens, time on each step, returns, a one-minute stall, the topic of a help request, decisions, completion.
 **Not saved**: a task the user wrote in order to copy it. ALAI cannot see what happens in the real AI. The exception: a question for which the user explicitly pressed "Send to whoever built ALAI".
+Kept with no automatic deletion. A learner can ask by email to see, correct or delete theirs.
 Tracking screen: `/admin.html`, with a password. Each learner is shown by name and email; people who didn't sign in yet are under "עוד לא התחברו". Learners signed in with an address in `OWNER_EMAILS` (the owner's) are always test runs, shown apart under "הבדיקות שלי". (The `tester` column from migration 0002 is no longer used.)
 
 ## Technical

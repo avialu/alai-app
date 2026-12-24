@@ -88,8 +88,9 @@ Left as is, on purpose:
 - **A limit on how often a device can save.** Anyone can write rows to the database through the public address. The worst case is using up the free daily quota. A limit is a change in behaviour that needs a decision.
 - **Browser tests inside the repo.** They would need a large dependency, and every deploy would wait for it.
 
-## 6. Open questions for Avia
+## 6. Answers from Avia
 
-1. Merge the PR? After it, try one real Google sign-in on a phone.
-2. Add a limit on saves per device, to protect the free quota?
-3. For how long should learners' information be kept? Today nothing is deleted unless someone asks by email.
+- **Merge:** approved. Still to do: one real Google sign-in on a phone.
+- **How long to keep learners' information:** it stays, with no automatic deletion. Anyone can still ask by email to have theirs deleted, as the privacy page says.
+
+Still open: whether to limit how often one device can send data to the server, to protect the free daily quota.
