@@ -1,0 +1,47 @@
+# Upgrade: UI, phone experience and code quality
+
+Goal: improve the look, the phone experience and the code, without changing what ALAI does. This file is the log: what was found, what was decided and what is still open.
+
+## 1. Audit
+
+Method: every screen in a real browser (Chromium) in the iPhone and Android looks, light and dark, at 320, 390 and 1440 px and at the largest text size, with axe-core (WCAG 2.2 AA); a load measurement on a slow connection; failure tests (Google blocked, no network, broken input); and a full read of the code. Line numbers refer to the code before the upgrade.
+
+### High
+| Where | Finding |
+|---|---|
+| `src/worker.js:98` | A saved state over 12,000 characters was cut in the middle, which leaves broken JSON. That learner could then never sign in again, and the whole tracking page failed for everyone. |
+| `public/js/app.js:451` | When Google's sign-in script does not load (blocked, weak connection), the sign-in screens showed no button and no message. Sign-in is required after the first lesson, so the learner was stuck. |
+| `public/admin.html:17` | In dark mode, the rows that mark where a learner got stuck were white text on pale yellow, unreadable. |
+
+### Medium
+| Where | Finding |
+|---|---|
+| `public/app.css:5` | The basic text size was 19px. `SPEC.md` promises 20px and up. |
+| `public/app.css:3` | Secondary buttons in the light iPhone look had a contrast of 4.41. The minimum is 4.5. |
+| `public/js/app.js:289`, `:131` | After choosing an answer, or a help topic, the pressed button was disabled or hidden and the keyboard and screen reader lost their place. |
+| `public/js/app.js:255` | Changing a setting redrew the screen and jumped to the top, away from what was pressed. It also counted as a new screen visit in the tracking. |
+| `public/js/app.js:192` | "Enter" / "Go" on the phone keyboard did nothing in the profession question. |
+| `public/js/admin.js:69` | With no connection, the tracking page stayed as it was, with no message. |
+| `public/app.css:69` | On a small phone with large text, the names of the levels ran outside their box. |
+| `src/worker.js:19` | The size limit trusted the size the sender declared, so it could be bypassed. |
+
+### Low
+| Where | Finding |
+|---|---|
+| `public/js/app.js:304`, `:319`, `:323`, `:346` | Lesson screens with no main heading, and one fixed page title for every screen. |
+| `public/js/app.js:280` | An address of a step that a lesson does not have opened an empty screen. |
+| `public/js/app.js:178` | The sign-in screen flashed an error until the settings arrived from the server. |
+| `src/google.js:19` | A token with no expiry was accepted. Google always sends one, so this is only a safety net. |
+| `public/index.html` | Scripts were found in three waves, one after the other. |
+| `public/js/app.js:42`, `:46`, `public/app.css:53`, `:65`, `public/locales/he.js` | Leftovers from when the server ran an AI: unused code, styles and six texts. |
+| `public/js/app.js:213` | The rules that choose the next lesson had no tests, because they sat inside the screens file. |
+
+### Already good
+No known vulnerabilities in the dependencies, SQL always with parameters, no text from people inserted as HTML, keyboard focus is visible, reduced motion is respected, no sideways scrolling, and home-screen installation is complete. First screen on a slow connection: about 1.1 seconds (good is up to 2.5), with no layout shifts.
+
+### Top five by value for risk
+1. Sign-in failure gets a message and a "try again" button.
+2. Broken saved state can no longer be created, and can no longer take the tracking page down.
+3. Text size and contrast as the spec promises.
+4. The keyboard and screen reader keep their place.
+5. Settings stay in place when changed.
