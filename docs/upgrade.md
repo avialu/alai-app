@@ -45,3 +45,18 @@ No known vulnerabilities in the dependencies, SQL always with parameters, no tex
 3. Text size and contrast as the spec promises.
 4. The keyboard and screen reader keep their place.
 5. Settings stay in place when changed.
+
+## 2. Plan
+
+Small slices, each tested and pushed on its own:
+
+1. **Server and tracking page:** saved state is never cut, broken rows are tolerated, real size limit, readable dark mode, message when there is no connection.
+2. **Accessibility and states:** loading and failure of the Google sign-in, focus, headings and page titles, "Enter" on the phone keyboard, settings that stay in place, wrong addresses.
+3. **Look and phone layout:** text size, contrast, levels on small phones, the decision as the visual signature.
+4. **Code and load time:** lesson-choosing rules and DOM helpers in their own files, tests, removal of leftovers, one wave of scripts.
+
+## 3. Decisions
+
+- **One branch and one PR, a commit per slice.** The script asked for a PR per slice; Avia asked to push everything to one branch without stopping.
+- **The plain phone-app look stays.** `SPEC.md` asks for a regular, familiar look, so there is no new font or layout. The one bold element is the moment the product is about: the three decisions, in the green, yellow and blue of the ALAI icon.
+- **No new dependency.** The browser checks ran from outside the repo. The app stays with no build step and no runtime packages.
