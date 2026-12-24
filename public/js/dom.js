@@ -35,5 +35,8 @@ export const list = (items, tag = 'ul') => h(tag, { class: 'plain' }, items.map(
 export const aiBox = (text) => h('div', { class: 'bubble ai' }, h('span', { class: 'who' }, 'AI'), h('span', {}, text));
 export const myBox = (text) => h('div', { class: 'bubble me' }, h('span', { class: 'sr' }, t('you_label')), text);
 export const card = (...kids) => h('div', { class: 'card' }, kids);
+export const leadCard = (...kids) => h('div', { class: 'card lead' }, kids);
+// Decoration only, so a screen reader skips it. The size keeps the place while it loads.
+export const art = (name, width, height) => h('img', { class: `art ${name}`, src: `art/${name}.svg`, alt: '', width, height });
 export const docBox = (text, label = t('document_title')) => h('div', { class: 'card doc' }, h('span', { class: 'who' }, label), text);
 export const bar = (x) => h('div', { class: 'progress', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.round(x * 100)}%` }));

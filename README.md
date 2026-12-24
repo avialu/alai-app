@@ -21,7 +21,7 @@ After the first lesson, a Google sign-in is needed to go on, so that progress fo
 
 - **Teaching AI without running one.** An early version called an AI model on the server. Now the app practises with prepared answers and hands over to the learner's own free app, so it needs no key, has no AI bill, and people finish with a tool they can keep using.
 - **Help that knows where you are.** The help button on every screen explains that screen, in fixed and tested words.
-- **Designed for the reader.** Large text and buttons, one main action per screen, read-aloud, voice input, and a look that follows the person's own phone, iPhone or Android.
+- **Designed for the reader.** Large text and buttons, one main action per screen, read-aloud, voice input, and a warm look built from the blocks of the app's icon, in light and dark.
 - **Privacy.** A task people write in order to copy it never leaves their device. The app records which screens they visited and where they got stuck. The one exception is a question they choose to send to the developer.
 - **Hebrew grammar.** Texts address each person in the right gender, from a single text file.
 
@@ -61,6 +61,6 @@ Every push to `main` is tested and deployed by Cloudflare Workers Builds. To run
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The Rubik font in `public/fonts/` is under the [SIL Open Font License](public/fonts/OFL.txt).
 
 This is an independent project. It is not affiliated with OpenAI, Google or Anthropic. ChatGPT, Gemini and Claude are trademarks of their owners.

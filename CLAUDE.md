@@ -10,6 +10,7 @@ Avia owns the project and often works from a phone.
 ## Where things live
 - `public/locales/he.js`: ALL user-facing texts and lessons. Never hard-code Hebrew in the screens.
 - `public/js/app.js`: screens. `dom.js`: building blocks. `plan.js`: which lesson comes next. `src/worker.js`: server. `migrations/`: D1 schema.
+- `public/app.css`: the look, with all colours at the top. `public/art/`: drawings made of the icon's blocks. `public/fonts/`: Rubik, served from our own site.
 - Plain JS, no build step.
 - A new file that `app.js` imports also goes into the `modulepreload` list in `public/index.html` (a test checks).
 - `docs/upgrade.md`: log of the UI and code upgrade, with its decisions and open questions.
