@@ -66,7 +66,8 @@ function person(l, events, i) {
 }
 
 async function load(key) {
-  const r = await fetch('/api/admin', { headers: { 'x-admin-key': encodeURIComponent(key) === key ? key : '' } });
+  const r = await fetch('/api/admin', { headers: { 'x-admin-key': encodeURIComponent(key) === key ? key : '' } }).catch(() => null);
+  if (!r) return login('אין חיבור לאינטרנט. נסה שוב בעוד רגע.');
   if (r.status === 403) return login('הסיסמה לא נכונה.');
   if (r.status === 429) return login('יותר מדי ניסיונות. אפשר לנסות שוב בעוד שעה.');
   if (!r.ok) return login('הנתונים לא נטענו. נסה שוב בעוד רגע.');
