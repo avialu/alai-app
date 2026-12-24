@@ -16,9 +16,11 @@ People around 60 and over will want to keep using AI on their own, and will unde
 ## Screen principles
 - One main action per screen, short sentences, text 20px and up, buttons 60px high and up.
 - A regular, familiar look: top bar, bottom menu (home, lessons, settings), lists and chat bubbles. System font, and dark mode following the phone.
+- The three decisions (fits / fix / check) are the one place with colour: the green, yellow and blue of the ALAI icon, each with its own drawing.
+- Screens are checked at 320 and 390 px, in both looks, in dark mode and at the largest text size.
 - Two looks: iPhone and Android. Chosen by the phone; on a computer we ask. Can be changed in settings.
 - "Help" in the top bar on every screen, at regular size. The phone's back button works.
-- No sign-up needed to start. No error messages that blame the user.
+- No sign-up needed to start. No error messages that blame the user. When something fails, the screen says so and offers a next step.
 
 ## Flow
 1. **Opening**: one sentence, a notice about tracking, a "Let's start" button.
@@ -45,6 +47,7 @@ The user taps what isn't clear and gets a fixed answer, including an explanation
 ## Tracking and privacy
 Saved: Google name and email, the getting-to-know-you answers, screens, time on each step, returns, a one-minute stall, the topic of a help request, decisions, completion.
 **Not saved**: a task the user wrote in order to copy it. ALAI cannot see what happens in the real AI. The exception: a question for which the user explicitly pressed "Send to whoever built ALAI".
+Kept with no automatic deletion. A learner can ask by email to see, correct or delete theirs.
 Tracking screen: `/admin.html`, with a password. Each learner is shown by name and email; people who didn't sign in yet are under "עוד לא התחברו". Learners signed in with an address in `OWNER_EMAILS` (the owner's) are always test runs, shown apart under "הבדיקות שלי". (The `tester` column from migration 0002 is no longer used.)
 
 ## Technical

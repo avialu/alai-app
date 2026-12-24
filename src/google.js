@@ -16,7 +16,7 @@ export async function verifyGoogleToken(token, clientId, getKeys = fetchKeys, no
   if (!ok) throw new Error('bad signature');
   if (claims.aud !== clientId) throw new Error('bad audience');
   if (!['accounts.google.com', 'https://accounts.google.com'].includes(claims.iss)) throw new Error('bad issuer');
-  if (claims.exp * 1000 < now) throw new Error('expired');
+  if (!(claims.exp * 1000 >= now)) throw new Error('expired');
   return claims;
 }
 

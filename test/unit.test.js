@@ -17,7 +17,7 @@ test('google tokens: accepts a valid one, rejects the rest', async () => {
   const keys = async () => [{ ...(await crypto.subtle.exportKey('jwk', pair.publicKey)), kid: 'k' }];
   const good = { aud: 'me', iss: 'https://accounts.google.com', sub: '1', exp: Date.now() / 1000 + 60 };
   assert.equal((await verifyGoogleToken(await token(good, pair), 'me', keys)).sub, '1');
-  for (const [claims, p] of [[{ ...good, aud: 'x' }, pair], [{ ...good, iss: 'x' }, pair], [{ ...good, exp: 1 }, pair], [good, other]])
+  for (const [claims, p] of [[{ ...good, aud: 'x' }, pair], [{ ...good, iss: 'x' }, pair], [{ ...good, exp: 1 }, pair], [{ ...good, exp: undefined }, pair], [good, other]])
     await assert.rejects(async () => verifyGoogleToken(await token(claims, p), 'me', keys));
 });
 test('all text resolves in both forms', () => {

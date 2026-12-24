@@ -42,6 +42,7 @@ This runs locally and needs no Cloudflare account. The tracking screen is at `/a
 ## Find your way around
 
 - `public/js/app.js`: the screens
+- `public/js/plan.js`: which lesson comes next
 - `public/locales/he.js`: all texts and lessons. Wording is changed only here
 - `src/worker.js`: the server, which saves progress and the tracking data
 - `public/admin.html`: the tracking screen, which shows where learners got stuck

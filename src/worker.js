@@ -1,10 +1,12 @@
 import { verifyGoogleToken } from './google.js';
 
 const ADMIN_TRIES_PER_HOUR = 10;
+const MAX_BODY = 40000, MAX_STATE = 12000;
 const EVENT_TYPES = ['start', 'screen', 'step_done', 'back', 'idle', 'help_open', 'help_result', 'decision', 'quiz', 'external', 'lesson_done', 'speech', 'setting', 'question_sent', 'google_linked', 'check'];
 
 const reply = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 const clip = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+const parse = (s) => { try { return JSON.parse(s) || {}; } catch { return {}; } };
 const validId = (v) => typeof v === 'string' && /^[0-9a-f-]{36}$/.test(v);
 
 export default {
@@ -16,9 +18,11 @@ export default {
       if (route === 'GET /api/config') return reply({ googleClientId: env.GOOGLE_CLIENT_ID || '' });
       if (route === 'GET /api/admin') return await admin(request, env);
       if (request.method !== 'POST') return reply({ error: 'not_found' }, 404);
-      if (Number(request.headers.get('content-length') || 0) > 40000) return reply({ error: 'too_large' }, 413);
-      const body = await request.json().catch(() => null);
-      if (!body || !validId(body.learnerId)) return reply({ error: 'bad_request' }, 400);
+      if (Number(request.headers.get('content-length') || 0) > MAX_BODY) return reply({ error: 'too_large' }, 413);
+      const text = await request.text();
+      if (text.length > MAX_BODY) return reply({ error: 'too_large' }, 413); // the declared size can be missing or wrong
+      const body = parse(text);
+      if (!validId(body.learnerId)) return reply({ error: 'bad_request' }, 400);
       switch (url.pathname) {
         case '/api/events': return await saveEvents(body, env);
         case '/api/state': return await saveState(body, env);
@@ -63,7 +67,7 @@ const UPSERT = `INSERT INTO learners (id, state, created_at, updated_at) VALUES 
 
 async function saveState({ learnerId, state }, env) {
   const s = JSON.stringify(state || {});
-  if (s.length > 12000) return reply({ error: 'too_large' }, 413);
+  if (s.length > MAX_STATE) return reply({ error: 'too_large' }, 413);
   await env.DB.prepare(UPSERT).bind(learnerId, s, Date.now()).run();
   return reply({ ok: true });
 }
@@ -79,6 +83,8 @@ async function saveEvents({ learnerId, events }, env) {
 
 // Links this device to a Google account. If the account already has a learner, the device adopts it.
 async function linkGoogle({ learnerId, credential, state }, env) {
+  const s = JSON.stringify(state || {});
+  if (s.length > MAX_STATE) return reply({ error: 'too_large' }, 413);
   let claims;
   try { claims = await verifyGoogleToken(credential, env.GOOGLE_CLIENT_ID); } catch { return reply({ error: 'google' }, 401); }
   const found = await env.DB.prepare('SELECT id, state FROM learners WHERE google_sub = ?').bind(claims.sub).first();
@@ -90,12 +96,12 @@ async function linkGoogle({ learnerId, credential, state }, env) {
       env.DB.prepare('DELETE FROM learners WHERE id = ?').bind(learnerId),
     ]);
     await saveIdentity(found.id, claims, env);
-    return reply({ learnerId: found.id, state: JSON.parse(found.state) });
+    return reply({ learnerId: found.id, state: parse(found.state) });
   }
   // A device that belongs to another Google account gets a fresh learner.
   const mine = await env.DB.prepare('SELECT google_sub FROM learners WHERE id = ?').bind(learnerId).first();
   const id = mine?.google_sub ? crypto.randomUUID() : learnerId;
-  await env.DB.prepare(UPSERT).bind(id, JSON.stringify(state || {}).slice(0, 12000), Date.now()).run();
+  await env.DB.prepare(UPSERT).bind(id, s, Date.now()).run();
   await env.DB.prepare('UPDATE learners SET google_sub = ? WHERE id = ?').bind(claims.sub, id).run();
   await saveIdentity(id, claims, env);
   return reply({ learnerId: id, state: state || {} });
@@ -139,8 +145,7 @@ async function admin(request, env) {
   // The owner's own accounts (OWNER_EMAILS, comma separated) are always test runs.
   const owners = (env.OWNER_EMAILS || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
   return reply({
-    learners: l.results.map((r) => ({ ...r, id: alias(r.id), tester: owners.includes((r.email || '').toLowerCase()) ? 1 : 0, state: JSON.parse(r.state) })),
-    events: e.results.reverse().map((r) => ({ ...r, learner_id: alias(r.learner_id), data: JSON.parse(safe(r.data)) })),
+    learners: l.results.map((r) => ({ ...r, id: alias(r.id), tester: owners.includes((r.email || '').toLowerCase()) ? 1 : 0, state: parse(r.state) })),
+    events: e.results.reverse().map((r) => ({ ...r, learner_id: alias(r.learner_id), data: parse(r.data) })),
   });
 }
-const safe = (s) => { try { JSON.parse(s); return s; } catch { return '{}'; } };
