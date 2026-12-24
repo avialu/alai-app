@@ -10,6 +10,7 @@ const ICONS = {
   settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.8M12 16.6v.2"/>',
   read: '<path d="M4 9.5v5h3.5L12 18V6L7.500 9.5z"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/>', stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>', size: '<path d="M3 18l4.500-12L12 18M4.500 14.500h6M14 18l3-7.500L20 18M15 15.500h4"/>',
+  edit: '<path d="M5 19l1-4L16.500 4.500l3 3L9 18z M14 7l3 3"/>', search: '<circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5 5"/>',
   mic: '<rect x="9" y="3.500" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>',
 };
 const $ = (id) => document.getElementById(id);
@@ -126,7 +127,9 @@ function drawFrame() {
     const el = action(x, t(`tab_${x}`), () => nav(x)); if (x === tab) el.setAttribute('aria-current', 'page'); return el;
   })));
 }
-function setLook(look) { state.look = look; document.documentElement.dataset.look = look; }
+function setLook(look) { state.look = look; document.documentElement.dataset.look = look; paintStatusBar(); }
+// The phone's status bar takes the colour of the top bar, in the current look and in light or dark.
+function paintStatusBar() { for (const m of document.querySelectorAll('meta[name="theme-color"]')) if (matchMedia(m.media).matches) m.content = getComputedStyle($('top')).backgroundColor; }
 function setSize(n) { state.size = n; document.documentElement.dataset.size = n; track('setting', { size: n }); save(); }
 whenIdle(() => { const b = $('top').querySelector('.help'); b?.classList.remove('nudge'); void b?.offsetWidth; b?.classList.add('nudge'); });
 
@@ -172,7 +175,7 @@ const privacyLink = () => h('a', { class: 'link', href: 'privacy.html' }, t('pri
 // ---------- Welcome and onboarding ----------
 function welcome() {
   queueMicrotask(returningLink);
-  show('welcome', 'welcome', h('h1', {}, t('welcome_title')), p(t('welcome_body')),
+  show('welcome', 'welcome', h('img', { class: 'logo', src: 'icons/alai.svg', alt: '', width: 72, height: 72 }), h('h1', {}, t('welcome_title')), p(t('welcome_body')),
     p(t('tagline'), 'strong'),
     go(t('start'), () => { track('start'); nav('hello/0'); }), h('div', { id: 'returning' }), p(t(demo ? 'demo_note' : 'welcome_privacy'), 'soft small'), !demo && googleBlock(), privacyLink());
 }
@@ -303,6 +306,13 @@ const to = (step) => nav(`lesson/${run.id}/${step}`);
 const skipExternal = () => (run.v.fallback ? link(t('external_skip'), () => to('done')) : link(t('home'), () => nav('home')));
 const place = (step) => `lesson/${run.id}/${step}`;
 
+// One of the three decisions, with its own colour and drawing.
+function decision(choice, drawing, next) {
+  const row = key(t(`decide_${choice}`), () => { track('decision', { choice }); to(next); }, 'nav');
+  const tile = icon(drawing); tile.classList.add('tile');
+  row.prepend(tile);
+  return row;
+}
 function quizButtons(options, note_, after, onAnswer = () => {}) {
   const box = h('div', {}), out = h('div', {});
   const buttons = options.map(([label, right]) => key(fill(label), (e) => {
@@ -343,9 +353,7 @@ const steps = {
   },
   decide() {
     show(place('decide'), 'decide', myBox(run.message), aiBox(run.answer), p(t('ai_sample'), 'soft small'), h('h2', {}, t('decide_title')),
-      group(key(t('decide_ok'), () => { track('decision', { choice: 'ok' }); to(run.l.quiz ? 'quiz' : 'explain'); }, 'yours'),
-      key(t('decide_fix'), () => { track('decision', { choice: 'fix' }); to('fix'); }, 'yours'),
-      key(t('decide_check'), () => { track('decision', { choice: 'check' }); to('check'); }, 'yours')));
+      group(decision('ok', 'check', run.l.quiz ? 'quiz' : 'explain'), decision('fix', 'edit', 'fix'), decision('check', 'search', 'check')));
     main.querySelector('.ai').scrollIntoView({ block: 'start' });
   },
   fix() {
@@ -500,6 +508,7 @@ const isPhone = /iPhone|iPod|Android.*Mobile/.test(navigator.userAgent);
 setLanguage(state.lang); setLook(state.look || (/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? 'ios' : 'android')); setGender(state.profile.gender);
 document.documentElement.dataset.size = state.size;
 addEventListener('hashchange', route);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintStatusBar);
 addEventListener('alai-voices', drawFrame);
 route();
 config().then((c) => { cfg = c; returningLink(); if (location.hash === '#/signin') signin(); else if (needsAccount()) route(); });

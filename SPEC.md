@@ -16,9 +16,11 @@ People around 60 and over will want to keep using AI on their own, and will unde
 ## Screen principles
 - One main action per screen, short sentences, text 20px and up, buttons 60px high and up.
 - A regular, familiar look: top bar, bottom menu (home, lessons, settings), lists and chat bubbles. System font, and dark mode following the phone.
+- The three decisions (fits / fix / check) are the one place with colour: the green, yellow and blue of the ALAI icon, each with its own drawing.
+- Screens are checked at 320 and 390 px, in both looks, in dark mode and at the largest text size.
 - Two looks: iPhone and Android. Chosen by the phone; on a computer we ask. Can be changed in settings.
 - "Help" in the top bar on every screen, at regular size. The phone's back button works.
-- No sign-up needed to start. No error messages that blame the user.
+- No sign-up needed to start. No error messages that blame the user. When something fails, the screen says so and offers a next step.
 
 ## Flow
 1. **Opening**: one sentence, a notice about tracking, a "Let's start" button.
