@@ -12,4 +12,8 @@ export async function post(path, body) {
     return await r.json();
   } finally { clearTimeout(timer); }
 }
-export const config = () => (demo ? Promise.resolve({}) : fetch('/api/config').then((r) => r.json()).catch(() => ({})));
+// Without an answer in time the app goes on with no settings, so nobody waits for a connection that hangs.
+export const config = () => (demo ? Promise.resolve({}) : Promise.race([
+  fetch('/api/config').then((r) => r.json()).catch(() => ({})),
+  new Promise((done) => setTimeout(done, 15000, {})),
+]));

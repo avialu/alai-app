@@ -69,3 +69,27 @@ Slow phone connection (150 ms, 1.6 Mbit/s) and a processor four times slower, in
 | Idea | Before → after | Verdict |
 |---|---|---|
 | Ask for all scripts at once (`modulepreload`) | first screen 1,070 → 790 ms; repeat visit 910 → 660 ms | kept |
+
+## 4. Verification
+
+- 25 automated tests pass (13 before), including the whole server against a real SQLite database with the real migrations.
+- Every lesson walked from start to finish by clicking, in both forms of address and through each of the three decisions: 82 runs, no errors.
+- Every screen at 320, 390 and 1440 px and at the largest text size, in both looks, light and dark, plus the help sheet, the privacy page and the tracking page. No sideways scrolling and no contrast failures. axe-core reports one item, and it is a false alarm: a row that is partly under the bottom menu until the page is scrolled.
+- Getting to know you completed with the keyboard only.
+- Google sign-in tested with a stand-in for Google: success, refusal, and a blocked script.
+- **Not tested:** a real Google sign-in, a real iPhone or Android phone, and a real screen reader. None of them is available where this work was done.
+
+## 5. Review
+
+Read again for correctness, readability, structure, security and speed. Fixed on the way: the "try again" button stayed on screen after a successful sign-in, a server that never answers left the sign-in screen on "loading", and tables on the tracking page were wider than a 320px screen. Breaking the new rules on purpose makes the tests fail, as it should.
+
+Left as is, on purpose:
+- **A stricter Content-Security-Policy.** A mistake there would block the Google sign-in for everyone, and that cannot be tested without the real one. No text from people is inserted as HTML, so the gain is small.
+- **A limit on how often a device can save.** Anyone can write rows to the database through the public address. The worst case is using up the free daily quota. A limit is a change in behaviour that needs a decision.
+- **Browser tests inside the repo.** They would need a large dependency, and every deploy would wait for it.
+
+## 6. Open questions for Avia
+
+1. Merge the PR? After it, try one real Google sign-in on a phone.
+2. Add a limit on saves per device, to protect the free quota?
+3. For how long should learners' information be kept? Today nothing is deleted unless someone asks by email.

@@ -94,7 +94,7 @@ function drawFrame() {
 }
 function setLook(look) { state.look = look; document.documentElement.dataset.look = look; paintStatusBar(); }
 // The phone's status bar takes the colour of the top bar, in the current look and in light or dark.
-function paintStatusBar() { for (const m of document.querySelectorAll('meta[name="theme-color"]')) if (matchMedia(m.media).matches) m.content = getComputedStyle($('top')).backgroundColor; }
+function paintStatusBar() { for (const m of document.querySelectorAll('meta[name="theme-color"]')) if (matchMedia(m.getAttribute('media')).matches) m.content = getComputedStyle($('top')).backgroundColor; }
 function setSize(n) { state.size = n; document.documentElement.dataset.size = n; track('setting', { size: n }); save(); }
 whenIdle(() => { const b = $('top').querySelector('.help'); b?.classList.remove('nudge'); void b?.offsetWidth; b?.classList.add('nudge'); });
 
@@ -149,9 +149,9 @@ function returningLink() { const slot = $('returning'); if (slot && cfg?.googleC
 // After the first lesson, a Google account is required to go on.
 const needsAccount = () => !demo && !!cfg?.googleClientId && !state.linked && Object.keys(state.done).length > 0;
 function account() {
-  show('account', 'signin', h('h1', {}, t('account_title')), p(t('account_body')), googleBlock(false), retry(), privacyLink());
+  show('account', 'signin', h('h1', {}, t('account_title')), p(t('account_body')), googleBlock(false), privacyLink());
 }
-function signin() { show('signin', 'signin', h('h1', {}, t('signin_title')), p(t('signin_body')), cfg ? googleBlock(false) || signinFailed() : p(t('signin_loading'), 'soft'), retry()); }
+function signin() { show('signin', 'signin', h('h1', {}, t('signin_title')), p(t('signin_body')), cfg ? googleBlock(false) || [signinFailed(), retry()] : p(t('signin_loading'), 'soft')); }
 const signinFailed = () => h('p', { class: 'note', role: 'alert' }, t('save_fail'));
 const retry = () => second(t('account_retry'), () => location.reload());
 const questions = () => locale.onboarding.filter((q) => !(q.computerOnly && isPhone)).filter((q) => !q.when || q.when.includes(state.profile.work));
@@ -424,7 +424,7 @@ function googleBlock(heading = true) {
   if (!cfg?.googleClientId) return null;
   if (state.linked) return p(t('save_done'), 'soft');
   const slot = h('div', { class: 'google', 'aria-live': 'polite' }, p(t('signin_loading'), 'soft'));
-  const box = h('div', {}, heading && [h('h2', {}, t('save_title')), p(t('save_body'))], slot);
+  const box = h('div', {}, heading && [h('h2', {}, t('save_title')), p(t('save_body'))], slot, !heading && retry());
   loadGoogle().then(() => {
     google.accounts.id.initialize({ client_id: cfg.googleClientId, callback: async ({ credential }) => {
       try { const r = await post('google', { credential, state: shared() }); adopt(r.learnerId, r.state); track('google_linked'); setGender(state.profile.gender); setSize(state.size); box.replaceChildren(p(t('save_done'), 'note'), !heading && go(t('next'), () => nav(state.onboarded ? 'home' : 'hello/0')) || ''); }
