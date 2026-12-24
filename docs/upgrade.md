@@ -95,3 +95,14 @@ Left as is, on purpose:
 
 - **Limit on saves:** approved and added, per device and per network, because a device id is easy to make up. It does not stop someone from using up the free daily number of requests to the server, which no code here can prevent.
 - **Address on commits:** the merge through GitHub used Avia's Gmail address. History stays as it is, and `CLAUDE.md` now says how to merge.
+
+## 7. A warmer look
+
+After the upgrade Avia found the plain phone-app look not nice enough, compared three directions in pictures (warm blocks, calm green, and one for a 20-year-old) and chose the warm one. It replaces the decision in section 3 to keep the plain look.
+
+- **Same screens, order and texts.** Only the look changed, so nobody has to learn the app again.
+- **Colours and drawings come from the icon.** The drawings are three small SVG files made of its blocks. They are decoration, so a screen reader skips them.
+- **Rubik is served from our own site** (two files, 45 KB), not from Google, so no one else learns who visits.
+- **Chat colours stay blue and grey**, because the first lesson teaches that blue is the learner and grey is the AI.
+- **The levels became a staircase** of blocks. On small phones and in large text they are still a list.
+- **Checked:** every screen in both looks, light and dark, at 320, 390 and 1440 px and at the largest text size, plus all lessons from start to finish. No contrast failures and no sideways scrolling. Not checked: a real phone.

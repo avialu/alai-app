@@ -1,6 +1,6 @@
 import { t, fill, locale, setGender, setLanguage } from './i18n.js';
 import { state, save, level, adopt, shared, LEVEL_ONE, LEVEL_TWO, pace, note } from './state.js';
-import { h, icon, key, group, go, second, link, p, list, aiBox, myBox, card, docBox, bar } from './dom.js';
+import { h, icon, key, group, go, second, link, p, list, aiBox, myBox, card, leadCard, docBox, bar, art } from './dom.js';
 import { lessons, nextLesson, reviewLesson, offerCheck } from './plan.js';
 import { post, config, demo } from './api.js';
 import { track, enterScreen, flush, whenIdle } from './track.js';
@@ -43,6 +43,7 @@ function show(name, hintKey, ...nodes) {
   stopMic?.(); stop();
   hint = hintKey;
   enterScreen(name);
+  document.body.dataset.screen = name;
   main.replaceChildren(...nodes.flat(Infinity).filter(Boolean));
   // Lesson steps show their name in the top bar, so a screen reader gets it as the heading here.
   if (!main.querySelector('h1')) main.prepend(h('h1', { class: 'sr' }, barTitle()));
@@ -50,6 +51,7 @@ function show(name, hintKey, ...nodes) {
   document.title = heading === 'ALAI' ? heading : `${heading} | ALAI`;
   drawFrame();
   scrollTo(0, 0);
+  paintStatusBar();
   main.focus({ preventScroll: true });
 }
 
@@ -140,8 +142,8 @@ const privacyLink = () => h('a', { class: 'link', href: 'privacy.html' }, t('pri
 // ---------- Welcome and onboarding ----------
 function welcome() {
   queueMicrotask(returningLink);
-  show('welcome', 'welcome', h('img', { class: 'logo', src: 'icons/alai.svg', alt: '', width: 72, height: 72 }), h('h1', {}, t('welcome_title')), p(t('welcome_body')),
-    p(t('tagline'), 'strong'),
+  show('welcome', 'welcome', h('div', { class: 'hero' }, art('welcome', 344, 192)), h('h1', {}, t('welcome_title')), p(t('welcome_body')),
+    p(t('tagline'), 'tagline'),
     go(t('start'), () => { track('start'); nav('hello/0'); }), h('div', { id: 'returning' }), p(t(demo ? 'demo_note' : 'welcome_privacy'), 'soft small'), !demo && googleBlock(), privacyLink());
 }
 // Someone who already started on another device signs in here and carries on.
@@ -199,14 +201,14 @@ function home() {
   const again = reviewLesson(), id = again || nextLesson(), l = lessons()[id], first = !Object.keys(state.done).length, check = offerCheck();
   show('home', 'home', h('h1', {}, t(first ? 'home_title_first' : 'home_title')),
     check && card(h('h2', {}, t('check_offer_title')), p(t('check_offer_body')), second(t('check_offer_go'), () => nav(`check/${check}`))),
-    card(h('span', { class: 'soft small' }, again ? t('pace_review_label') : `${t('recommended')} (${t('minutes', { n: l.minutes })})`), h('h2', {}, fill(l.title)), p(fill(l.intro)), go(t('start_lesson'), () => nav(`lesson/${id}`))),
+    leadCard(art('lesson', 310, 96), h('span', { class: 'soft small' }, again ? t('pace_review_label') : `${t('recommended')} (${t('minutes', { n: l.minutes })})`), h('h2', {}, fill(l.title)), p(fill(l.intro)), go(t('start_lesson'), () => nav(`lesson/${id}`))),
     second(t('all_lessons'), () => nav('lessons')), levelBlock());
 }
 function allLessons() {
   const works = ['working', 'both'].includes(state.profile.work);
   const groups = works ? ['work', 'home', 'ai', 'free'] : ['home', 'ai', 'free', 'work'];
   const lv = level();
-  show('lessons', 'lessons', h('h1', {}, t('lessons_title')), lv < 2 && group(key(t('check_row'), () => nav(`check/${lv + 1}`), 'nav', t('check_row_small'))), groups.map((g) => [h('h2', {}, t(`group_${g}`)), group(Object.entries(lessons()).filter(([, l]) => l.group === g).map(([id, l]) =>
+  show('lessons', 'lessons', h('h1', {}, t('lessons_title')), lv < 2 && group(key(t('check_row'), () => nav(`check/${lv + 1}`), 'nav', t('check_row_small'))), groups.map((g) => [h('h2', { class: `topic topic-${g}` }, t(`group_${g}`)), group(Object.entries(lessons()).filter(([, l]) => l.group === g).map(([id, l]) =>
       key(fill(l.title), () => nav(`lesson/${id}`), 'nav', state.done[id] ? `✓ ${t('lesson_done_mark')}` : t('minutes', { n: l.minutes }))))]), coursesBlock());
 }
 function settings() {
@@ -372,8 +374,8 @@ const steps = {
     state.review = how === 'hard' && state.review !== run.id ? run.id : null; save();
     const again = state.review === run.id;
     const now = level(), next = nextLesson();
-    show(place('done'), 'done', h('h1', {}, t('lesson_done_title')), now > before && p(t('level_up', { name: fill(locale.ui.level_names[now]) }), 'note strong'),
-      p(t('lesson_done_body')), card(h('strong', {}, fill(run.l.takeaway))),
+    show(place('done'), 'done', art('done', 310, 124), h('h1', {}, t('lesson_done_title')), now > before && p(t('level_up', { name: fill(locale.ui.level_names[now]) }), 'note strong'),
+      p(t('lesson_done_body')), h('div', { class: 'card takeaway' }, h('strong', {}, fill(run.l.takeaway))),
       needsAccount() ? go(t('account_go'), () => nav('account')) : again ? go(t('pace_again', { name: fill(run.l.title) }), () => { state.stats[run.id] = { right: 0, wrong: 0, help: 0 }; state.review = null; save(); track('lesson_done', { lesson: run.id, repeat: true }); nav(`lesson/${run.id}`); })
         : go(`${t('another')}: ${fill(lessons()[next].title)}`, () => nav(`lesson/${next}`)),
       !needsAccount() && again && second(`${t('another')}: ${fill(lessons()[next].title)}`, () => nav(`lesson/${next}`)),
