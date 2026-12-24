@@ -19,7 +19,7 @@ function database() {
 }
 const setup = () => {
   const env = { DB: database(), ADMIN_KEY: 'k', OWNER_EMAILS: 'me@example.com', GOOGLE_CLIENT_ID: 'client' };
-  const send = (path, body) => worker.fetch(new Request(`https://x/api/${path}`, { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) }), env);
+  const send = (path, body, ip = '1.1.1.1') => worker.fetch(new Request(`https://x/api/${path}`, { method: 'POST', headers: { 'cf-connecting-ip': ip }, body: typeof body === 'string' ? body : JSON.stringify(body) }), env);
   const admin = () => worker.fetch(new Request('https://x/api/admin', { headers: { 'x-admin-key': 'k' } }), env);
   return { env, send, admin };
 };
@@ -74,4 +74,39 @@ test('bad requests are refused', async () => {
   assert.equal((await send('state', { learnerId: 'short', state: {} })).status, 400);
   assert.equal((await send('google', { learnerId, credential: 'a.b.c', state: {} })).status, 401);
   assert.equal((await send('events', { learnerId, events: [{ type: 'screen', data: { x: 'y'.repeat(50000) } }] })).status, 413);
+});
+
+const many = Array(50).fill({ type: 'screen', screen: 'home' });
+const rows = (env) => env.DB.db.prepare('SELECT count(*) AS n FROM events').get().n;
+async function flood(send, next, ip) { for (let i = 0; i < 1000; i++) if ((await send('events', { learnerId: next(), events: many }, ip)).status === 429) return i; }
+test('one device cannot use up the quota, and others go on', async () => {
+  const { env, send } = setup(), loud = id();
+  assert.ok(await flood(send, () => loud) > 0);
+  assert.ok(rows(env) * 2 <= 5000);
+  for (let i = 0; i < 400; i++) assert.equal((await send('events', { learnerId: loud, events: many })).status, 429);
+  assert.equal((await send('events', { learnerId: id(), events: many })).status, 200, 'a neighbour on the same network');
+});
+test('making up new device ids does not get around the limit, and other networks go on', async () => {
+  const { env, send } = setup();
+  assert.ok(await flood(send, id, '2.2.2.2') > 0);
+  assert.ok(rows(env) * 2 <= 30000);
+  assert.equal((await send('events', { learnerId: id(), events: many }, '2.2.2.2')).status, 429);
+  assert.equal((await send('events', { learnerId: id(), events: many }, '3.3.3.3')).status, 200);
+});
+test('a class of 25 on one network is not stopped, and can always sign in', async () => {
+  const { send } = setup();
+  for (let person = 0; person < 25; person++) {
+    const learnerId = id();
+    for (let i = 0; i < 40; i++) assert.equal((await send('events', { learnerId, events: many.slice(0, 6) })).status, 200);
+    for (let i = 0; i < 40; i++) assert.equal((await send('state', { learnerId, state: {} })).status, 200);
+  }
+  await flood(send, id);
+  assert.equal((await send('google', { learnerId: id(), credential: await credential({ sub: '9' }), state: {} })).status, 200);
+});
+test('counts hold no network address, and those of earlier days are deleted', async () => {
+  const { env, send } = setup(), all = () => env.DB.db.prepare('SELECT day, who FROM ai_usage').all();
+  env.DB.db.exec("INSERT INTO ai_usage VALUES ('2020-01-01', 'network:old', 5), ('2020-01-01', 'device:old', 5), ('2020-01-01', 'all', 5)");
+  await send('state', { learnerId: id(), state: {} }, '4.4.4.4');
+  assert.ok(!JSON.stringify(all()).includes('4.4.4.4'));
+  assert.deepEqual(all().filter((r) => r.day < '2021').map((r) => r.who), ['all']);
 });

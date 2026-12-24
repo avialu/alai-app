@@ -1,6 +1,9 @@
 import { verifyGoogleToken } from './google.js';
 
 const ADMIN_TRIES_PER_HOUR = 10;
+// Database rows that one device, and one network, may write in a day. The free plan allows 100,000 a day for everyone together.
+// A learner who does five lessons writes about 1,000, so a class of 25 on one network still fits.
+const DEVICE_ROWS = 5000, NETWORK_ROWS = 30000;
 const MAX_BODY = 40000, MAX_STATE = 12000;
 const EVENT_TYPES = ['start', 'screen', 'step_done', 'back', 'idle', 'help_open', 'help_result', 'decision', 'quiz', 'external', 'lesson_done', 'speech', 'setting', 'question_sent', 'google_linked', 'check'];
 
@@ -24,8 +27,8 @@ export default {
       const body = parse(text);
       if (!validId(body.learnerId)) return reply({ error: 'bad_request' }, 400);
       switch (url.pathname) {
-        case '/api/events': return await saveEvents(body, env);
-        case '/api/state': return await saveState(body, env);
+        case '/api/events': return await saveEvents(body, env, request);
+        case '/api/state': return await saveState(body, env, request);
         case '/api/google': return await linkGoogle(body, env);
       }
       return reply({ error: 'not_found' }, 404);
@@ -36,12 +39,26 @@ export default {
   },
 };
 
-// ---------- Limit on password tries. Kept in ai_usage, a table from when the server ran an AI ----------
-// Counts one try, unless the limit is already reached. Returns the new count, or 0 when refused.
-async function take(env, period, who, limit) {
-  const row = await env.DB.prepare('INSERT INTO ai_usage (day, who, count) VALUES (?1, ?2, 1) ON CONFLICT (day, who) DO UPDATE SET count = count + 1 WHERE count < ?3 RETURNING count')
-    .bind(period, who, limit).first();
+// ---------- Limits. Kept in ai_usage, a table from when the server ran an AI ----------
+// Counts n uses, unless they pass the limit. Returns the new count, or 0 when refused.
+async function take(env, period, who, limit, n = 1) {
+  const row = await env.DB.prepare('INSERT INTO ai_usage (day, who, count) VALUES (?1, ?2, ?4) ON CONFLICT (day, who) DO UPDATE SET count = count + ?4 WHERE count + ?4 <= ?3 RETURNING count')
+    .bind(period, who, limit, n).first();
   return row?.count || 0;
+}
+// Password tries and saves of earlier days.
+const clearOldCounts = (env, today) => env.DB.prepare("DELETE FROM ai_usage WHERE day < ? AND (who LIKE 'admin:%' OR who LIKE 'device:%' OR who LIKE 'network:%')").bind(today).run();
+
+// Keeps one sender from using up the day's free quota. A new device id is easy to make up, so the network is counted too.
+async function tooMuch(request, env, learnerId, rows) {
+  const today = new Date().toISOString().slice(0, 10), device = `device:${learnerId}`, n = rows + 2; // the two counters are rows as well
+  // Only a read, so that a device that is over its limit does not use up the share of its neighbours.
+  const used = await env.DB.prepare('SELECT count FROM ai_usage WHERE day = ? AND who = ?').bind(today, device).first();
+  if ((used?.count || 0) + n > DEVICE_ROWS) return true;
+  const network = await take(env, today, `network:${await networkCode(request, env, today)}`, NETWORK_ROWS, n);
+  if (!network) return true;
+  if (network === n) await clearOldCounts(env, today); // the first save of the day from this network
+  return !(await take(env, today, device, DEVICE_ROWS, n));
 }
 
 // An IPv6 home or phone gets a whole /64 block, so the block counts as one network.
@@ -65,16 +82,18 @@ async function networkCode(request, env, day) {
 const UPSERT = `INSERT INTO learners (id, state, created_at, updated_at) VALUES (?1, ?2, ?3, ?3)
   ON CONFLICT (id) DO UPDATE SET state = ?2, updated_at = ?3`;
 
-async function saveState({ learnerId, state }, env) {
+async function saveState({ learnerId, state }, env, request) {
   const s = JSON.stringify(state || {});
   if (s.length > MAX_STATE) return reply({ error: 'too_large' }, 413);
+  if (await tooMuch(request, env, learnerId, 1)) return reply({ error: 'too_much' }, 429);
   await env.DB.prepare(UPSERT).bind(learnerId, s, Date.now()).run();
   return reply({ ok: true });
 }
 
-async function saveEvents({ learnerId, events }, env) {
+async function saveEvents({ learnerId, events }, env, request) {
   const rows = (Array.isArray(events) ? events : []).slice(0, 50).filter((e) => EVENT_TYPES.includes(e?.type));
   if (!rows.length) return reply({ ok: true });
+  if (await tooMuch(request, env, learnerId, rows.length * 2)) return reply({ error: 'too_much' }, 429); // each event is also written to the index
   const now = Date.now();
   const q = env.DB.prepare('INSERT INTO events (learner_id, ts, type, screen, data) VALUES (?, ?, ?, ?, ?)');
   await env.DB.batch(rows.map((e) => q.bind(learnerId, Math.min(Number(e.ts) || now, now), e.type, clip(e.screen, 80), JSON.stringify(e.data || {}).slice(0, 1200))));
@@ -129,7 +148,7 @@ export async function adminDenied(request, env) {
   if (!(await take(env, hour, who, ADMIN_TRIES_PER_HOUR))) return reply({ error: 'too_many_tries' }, 429);
   if (!(await isAdmin(request, env))) return reply({ error: 'forbidden' }, 403);
   await env.DB.prepare('UPDATE ai_usage SET count = count - 1 WHERE day = ? AND who = ?').bind(hour, who).run();
-  await env.DB.prepare("DELETE FROM ai_usage WHERE day < ? AND who LIKE 'admin:%'").bind(now.slice(0, 10)).run();
+  await clearOldCounts(env, now.slice(0, 10));
   return null;
 }
 
