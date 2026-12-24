@@ -93,4 +93,5 @@ Left as is, on purpose:
 - **Merge:** approved. Still to do: one real Google sign-in on a phone.
 - **How long to keep learners' information:** it stays, with no automatic deletion. Anyone can still ask by email to have theirs deleted, as the privacy page says.
 
-Still open: whether to limit how often one device can send data to the server, to protect the free daily quota.
+- **Limit on saves:** approved and added, per device and per network, because a device id is easy to make up. It does not stop someone from using up the free daily number of requests to the server, which no code here can prevent.
+- **Address on commits:** the merge through GitHub used Avia's Gmail address. History stays as it is, and `CLAUDE.md` now says how to merge.

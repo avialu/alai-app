@@ -53,7 +53,8 @@ Tracking screen: `/admin.html`, with a password. Each learner is shown by name a
 ## Technical
 Cloudflare Worker + static files + D1. No AI. No build. Code and keys in English, all texts in `public/locales/he.js`. Another language = another file.
 Tracking screen password: 10 wrong tries per network per hour, then it waits for the next hour.
-The limit stores a keyed code of the network address, not the address. The code changes daily, and old ones are deleted when the owner next signs in.
+Saves: one device can write up to 5,000 database rows a day, and one network up to 30,000, out of the 100,000 a day that the free plan allows. Past that the server refuses until the next day (UTC). Lessons go on, progress stays on the device, and Google sign-in is never limited.
+The limits store a keyed code of the network address, not the address. The code changes daily, and counts of earlier days are deleted at the next save from a new network or when the owner signs in.
 
 ## Acceptance tests
 - Each of the two finishes a first lesson without being helped.
