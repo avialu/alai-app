@@ -1,0 +1,15 @@
+{
+  "name": "alai",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "migrate:local": "wrangler d1 migrations apply alai --local",
+    "deploy": "wrangler d1 migrations apply alai --remote && wrangler deploy",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  },
+  "license": "MIT"
+}

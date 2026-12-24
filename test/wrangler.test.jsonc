@@ -1,0 +1,2 @@
+{ "name": "alai-test", "main": "../src/worker.js", "compatibility_date": "2026-12-01", "assets": { "directory": "../public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "alai", "database_id": "local", "migrations_dir": "../migrations" }], "vars": { "OWNER_EMAILS": "me@example.com", "ADMIN_KEY": "test-key", "GOOGLE_CLIENT_ID": "" } }

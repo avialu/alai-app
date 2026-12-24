@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "alai",
+  "main": "src/worker.js",
+  "workers_dev": true,
+  "preview_urls": false,
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "alai", "database_id": "7e94b373-2859-4068-bfea-b1257fb69402", "migrations_dir": "migrations" }],
+  // OWNER_EMAILS: the owner's accounts, shown as test runs on the tracking screen. Set GOOGLE_CLIENT_ID to show the optional Google sign-in. ADMIN_KEY is a secret.
+  "vars": { "OWNER_EMAILS": "avia.lurie@gmail.com", "GOOGLE_CLIENT_ID": "561513610604-vli3lubc9oo9ct3viqbirr47quqqr0a5.apps.googleusercontent.com" }
+}
