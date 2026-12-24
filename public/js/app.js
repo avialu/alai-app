@@ -15,7 +15,7 @@ const ICONS = {
 const $ = (id) => document.getElementById(id);
 const main = $('main'), help = $('help');
 const EXTERNAL_URLS = { chatgpt: 'https://chatgpt.com/', gemini: 'https://gemini.google.com/', claude: 'https://claude.ai/' };
-let hint = 'welcome', cfg = {}, run = null, stopMic = null;
+let hint = 'welcome', cfg = null, run = null, stopMic = null;
 
 // ---------- DOM ----------
 function h(tag, props = {}, ...kids) {
@@ -45,10 +45,12 @@ const card = (...kids) => h('div', { class: 'card' }, kids);
 const docBox = (text, label = t('document_title')) => h('div', { class: 'card doc' }, h('span', { class: 'who' }, label), text);
 const announce = (text) => { $('live').textContent = text; };
 
-function writingBox({ value = '', placeholder = '', label, rows }) {
-  const box = rows === 1 ? h('input', { type: 'text', value, placeholder, 'aria-label': label, maxlength: 80 })
-    : h('textarea', { value, placeholder, 'aria-label': label, maxlength: 3000 });
-  const error = h('p', { class: 'note', role: 'alert', hidden: true });
+let boxes = 0;
+function writingBox({ value = '', placeholder = '', label, rows, onEnter }) {
+  const errorId = `box-error-${boxes += 1}`;
+  const box = rows === 1 ? h('input', { type: 'text', value, placeholder, 'aria-label': label, 'aria-describedby': errorId, maxlength: 80, autocomplete: 'off', enterkeyhint: 'next', onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); onEnter?.(); } } })
+    : h('textarea', { value, placeholder, 'aria-label': label, 'aria-describedby': errorId, maxlength: 3000 });
+  const error = h('p', { class: 'note', id: errorId, role: 'alert', hidden: true });
   const micText = h('span', {}, t('mic'));
   const micOff = () => { stopMic = null; mic.classList.remove('on'); micText.textContent = t('mic'); };
   const mic = canListen && !demo && h('button', { type: 'button', class: 'button mic', onclick: () => {
@@ -76,6 +78,10 @@ function show(name, hintKey, ...nodes) {
   hint = hintKey;
   enterScreen(name);
   main.replaceChildren(...nodes.flat(Infinity).filter(Boolean));
+  // Lesson steps show their name in the top bar, so a screen reader gets it as the heading here.
+  if (!main.querySelector('h1')) main.prepend(h('h1', { class: 'sr' }, barTitle()));
+  const heading = main.querySelector('h1').textContent;
+  document.title = heading === 'ALAI' ? heading : `${heading} | ALAI`;
   drawFrame();
   scrollTo(0, 0);
   main.focus({ preventScroll: true });
@@ -93,12 +99,13 @@ const action = (name, label, onclick, cls = '') => h('button', { type: 'button',
 const TABS = ['home', 'lessons', 'settings'];
 const LESSON_STEPS = ['pick', 'setup', 'send', 'decide', 'fix', 'fixing', 'check', 'quiz', 'explain', 'external', 'external_steps', 'external_review', 'done'];
 
+const currentLesson = () => { const [a, b] = location.hash.slice(2).split('/'); return a === 'lesson' ? locale.lessons[b] : null; };
+const barTitle = () => (currentLesson() ? fill(currentLesson().title) : 'ALAI');
 function drawFrame() {
   reading = false;
-  const [a, b, c = ''] = location.hash.slice(2).split('/');
+  const [a, , c = ''] = location.hash.slice(2).split('/');
   const tab = state.onboarded && (TABS.includes(a) ? a : !a && 'home');
-  const inLesson = a === 'lesson' && locale.lessons[b];
-  const title = inLesson ? fill(inLesson.title) : 'ALAI';
+  const inLesson = currentLesson(), title = barTitle();
   const read = canSpeak() && action('read', t('read_aloud'), () => {
     const set = (on) => { reading = on; read.replaceChildren(icon(on ? 'stop' : 'read'), h('span', {}, t(on ? 'stop_reading' : 'read_aloud'))); };
     if (reading) { stop(); return set(false); }
@@ -131,9 +138,10 @@ function openHelp() {
   const chips = group(locale.ui.help_chips.map((c) => key(fill(c.q), () => {
     chips.hidden = true;
     const result = (clear) => track('help_result', { topic: c.topic, source: 'fixed', clear });
-    const after = group(key(t('help_yes'), () => { result('yes'); help.close(); }), key(t('help_no'), () => { result('no'); out.replaceChildren(); chips.hidden = false; ask.scrollIntoView({ block: 'end' }); }));
-    out.replaceChildren(h('h2', {}, fill(c.q)), h('div', { class: 'card doc' }, fill(c.a, { hint: fill(locale.hints[hint]) })), after);
-    help.scrollTo(0, 0);
+    const after = group(key(t('help_yes'), () => { result('yes'); help.close(); }), key(t('help_no'), () => { result('no'); out.replaceChildren(); chips.hidden = false; chips.querySelector('button').focus(); ask.scrollIntoView({ block: 'end' }); }));
+    const title = h('h2', { tabindex: -1 }, fill(c.q));
+    out.replaceChildren(title, h('div', { class: 'card doc' }, fill(c.a, { hint: fill(locale.hints[hint]) })), after);
+    title.focus(); help.scrollTo(0, 0);
   })));
   const ask = askBuilder();
   help.replaceChildren(
@@ -169,13 +177,15 @@ function welcome() {
     go(t('start'), () => { track('start'); nav('hello/0'); }), h('div', { id: 'returning' }), p(t(demo ? 'demo_note' : 'welcome_privacy'), 'soft small'), !demo && googleBlock(), privacyLink());
 }
 // Someone who already started on another device signs in here and carries on.
-function returningLink() { const slot = $('returning'); if (slot && cfg.googleClientId) slot.replaceChildren(link(t('signin_link'), () => nav('signin'))); }
+function returningLink() { const slot = $('returning'); if (slot && cfg?.googleClientId) slot.replaceChildren(link(t('signin_link'), () => nav('signin'))); }
 // After the first lesson, a Google account is required to go on.
-const needsAccount = () => !demo && !!cfg.googleClientId && !state.linked && Object.keys(state.done).length > 0;
+const needsAccount = () => !demo && !!cfg?.googleClientId && !state.linked && Object.keys(state.done).length > 0;
 function account() {
-  show('account', 'signin', h('h1', {}, t('account_title')), p(t('account_body')), googleBlock(false), second(t('account_retry'), () => location.reload()), privacyLink());
+  show('account', 'signin', h('h1', {}, t('account_title')), p(t('account_body')), googleBlock(false), retry(), privacyLink());
 }
-function signin() { show('signin', 'signin', h('h1', {}, t('signin_title')), p(t('signin_body')), googleBlock(false) || p(t('save_fail'), 'note')); }
+function signin() { show('signin', 'signin', h('h1', {}, t('signin_title')), p(t('signin_body')), cfg ? googleBlock(false) || signinFailed() : p(t('signin_loading'), 'soft'), retry()); }
+const signinFailed = () => h('p', { class: 'note', role: 'alert' }, t('save_fail'));
+const retry = () => second(t('account_retry'), () => location.reload());
 const questions = () => locale.onboarding.filter((q) => !(q.computerOnly && isPhone)).filter((q) => !q.when || q.when.includes(state.profile.work));
 
 function onboarding(i) {
@@ -189,8 +199,9 @@ function onboarding(i) {
   };
   let body;
   if (q.text) {
-    const w = writingBox({ value: state.profile[q.id] || '', placeholder: q.placeholder, label: fill(q.title), rows: 1 });
-    body = [w.el, go(t('next'), () => (w.box.value.trim() ? next(w.box.value.trim()) : w.complain()))];
+    const submit = () => (w.box.value.trim() ? next(w.box.value.trim()) : w.complain());
+    const w = writingBox({ value: state.profile[q.id] || '', placeholder: q.placeholder, label: fill(q.title), rows: 1, onEnter: submit });
+    body = [w.el, go(t('next'), submit)];
   } else if (q.multi) {
     const chosen = new Set(state.profile[q.id] || []);
     body = [group(q.options.map(([id, label]) => {
@@ -252,7 +263,13 @@ function allLessons() {
       key(fill(l.title), () => nav(`lesson/${id}`), 'nav', state.done[id] ? `✓ ${t('lesson_done_mark')}` : t('minutes', { n: l.minutes }))))]), coursesBlock());
 }
 function settings() {
-  const pick = (options, current, set) => group(options.map(([id, label, small]) => { const b = key(fill(label), () => { set(id); settings(); }, '', small); b.setAttribute('aria-pressed', id === current); return b; }));
+  // Changes in place, so the screen does not jump away from what was pressed.
+  const pick = (options, current, set) => {
+    const rows = options.map(([id, label, small]) => key(fill(label), () => { set(id); mark(id); }, '', small));
+    const mark = (id) => rows.forEach((b, i) => b.setAttribute('aria-pressed', options[i][0] === id));
+    mark(current);
+    return group(rows);
+  };
   show('settings', 'settings', h('h1', {}, t('settings_title')), h('h2', {}, t('settings_text')), pick(locale.ui.settings_sizes.map((s, i) => [i, s]), state.size, setSize),
     h('h2', {}, t('settings_look')), pick(locale.ui.settings_looks, state.look, (x) => { setLook(x); track('setting', { look: x }); save(); }),
     link(t('settings_redo'), () => nav('hello/0')), privacyLink());
@@ -265,6 +282,8 @@ function variantOf(l) {
   const match = locale.occupations.find(([id, re]) => l.variants[id] && re.test(job));
   return l.variants[match?.[0]] || l.variants.general;
 }
+// The steps each kind of lesson has. An address with any other step goes to the start of the lesson.
+const stepsOf = (l) => (l.rounds ? ['round-n', 'explain', 'done'] : l.setup ? ['pick', 'setup', 'explain', 'done'] : Object.keys(steps).filter((x) => x !== 'pick' && x !== 'setup' && (x !== 'quiz' || l.quiz)));
 function lesson(id, step) {
   const l = lessons()[id];
   if (!l) return nav('home');
@@ -276,23 +295,26 @@ function lesson(id, step) {
   }
   // After a reload the learner's own text is gone, so start that lesson again.
   if (run.v && !run.message && step.startsWith('external')) return location.replace(`#/lesson/${id}/${first}`);
+  if (!stepsOf(l).includes(step.replace(/\d+$/, 'n'))) return location.replace(`#/lesson/${id}/${first}`);
   if (step.startsWith('round-')) return roundStep(Number(step.slice(6)));
-  (steps[step] || steps.send)();
+  steps[step]();
 }
 const to = (step) => nav(`lesson/${run.id}/${step}`);
 const skipExternal = () => (run.v.fallback ? link(t('external_skip'), () => to('done')) : link(t('home'), () => nav('home')));
 const place = (step) => `lesson/${run.id}/${step}`;
 
 function quizButtons(options, note_, after, onAnswer = () => {}) {
-  const box = h('div', {});
-  const out = h('div', { 'aria-live': 'polite' });
+  const box = h('div', {}), out = h('div', {});
   const buttons = options.map(([label, right]) => key(fill(label), (e) => {
     track('quiz', { right });
     onAnswer(right);
     buttons.forEach((b) => { b.disabled = true; });
     e.currentTarget.classList.add('chosen');
-    out.append(h('div', { class: 'note' }, fill(note_)), go(t('quiz_continue'), after));
-    out.lastChild.scrollIntoView({ block: 'end' });
+    const next = go(t('quiz_continue'), after);
+    out.append(h('div', { class: 'note', id: 'quiz-note' }, fill(note_)), next);
+    // The pressed button is now disabled, so focus moves on. A screen reader reads the explanation with the button.
+    next.setAttribute('aria-describedby', 'quiz-note');
+    next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'end' });
   }, 'yours'));
   box.append(group(buttons), out);
   return box;
@@ -439,21 +461,25 @@ function coursesBlock() {
 
 // ---------- Optional Google sign-in, offered after a finished lesson ----------
 function googleBlock(heading = true) {
-  if (!cfg.googleClientId) return null;
+  if (!cfg?.googleClientId) return null;
   if (state.linked) return p(t('save_done'), 'soft');
-  const slot = h('div', { style: 'min-height:60px' });
+  const slot = h('div', { class: 'google', 'aria-live': 'polite' }, p(t('signin_loading'), 'soft'));
   const box = h('div', {}, heading && [h('h2', {}, t('save_title')), p(t('save_body'))], slot);
   loadGoogle().then(() => {
     google.accounts.id.initialize({ client_id: cfg.googleClientId, callback: async ({ credential }) => {
       try { const r = await post('google', { credential, state: shared() }); adopt(r.learnerId, r.state); track('google_linked'); setGender(state.profile.gender); setSize(state.size); box.replaceChildren(p(t('save_done'), 'note'), !heading && go(t('next'), () => nav(state.onboarded ? 'home' : 'hello/0')) || ''); }
       catch { box.append(p(t('save_fail'), 'note')); }
     } });
+    slot.replaceChildren();
     google.accounts.id.renderButton(slot, { size: 'large', text: 'continue_with', locale: locale.code, width: 300 });
-  }).catch(() => box.remove());
+  }).catch(() => { if (heading) box.remove(); else slot.replaceChildren(signinFailed()); }); // only the sign-in screens depend on it
   return box;
 }
 let googleLib;
-const loadGoogle = () => (googleLib ||= new Promise((ok, no) => document.head.append(h('script', { src: 'https://accounts.google.com/gsi/client', async: true, onload: ok, onerror: no }))));
+const loadGoogle = () => (googleLib ||= new Promise((ok, no) => {
+  document.head.append(h('script', { src: 'https://accounts.google.com/gsi/client', async: true, onload: ok, onerror: no }));
+  setTimeout(no, 15000); // a connection that hangs
+}));
 
 // ---------- Routing. Every step has an address, so the phone's back button works ----------
 function nav(path) { const target = `#/${path}`; if (location.hash === target) route(); else location.hash = target; }

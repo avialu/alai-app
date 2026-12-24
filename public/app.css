@@ -74,5 +74,6 @@ dialog { width: min(36rem, 100%); max-width: none; max-height: 92dvh; margin: au
 dialog::backdrop { background: var(--shade); } dialog .head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .5rem; } dialog h1 { margin: 0; font-size: 1.25rem; }
 @media (min-width: 48rem) { dialog { margin: auto; border-radius: 16px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.google { min-height: 60px; }
 a.row { text-decoration: none; }
 .row.chosen, .row.chosen[disabled] { background: var(--fill); color: var(--ink); font-weight: 600; }
