@@ -4,6 +4,8 @@ A web app that helps people around 60 and over take their first steps with AI, a
 
 **Try it: https://alai.avia-lurie.workers.dev** (the interface is in Hebrew)
 
+Built with plain JavaScript, with no framework, no build step and no runtime dependencies. It runs on a Cloudflare Worker with a D1 database.
+
 | Home | A practice answer, and your decision | When to trust an answer | Lessons, Android look in dark mode |
 |---|---|---|---|
 | ![Home screen with one recommended lesson](docs/screenshots/home.png) | ![A sample recipe, followed by three choices](docs/screenshots/decision.png) | ![A confident wrong answer, and the explanation](docs/screenshots/trust.png) | ![List of lessons in dark mode](docs/screenshots/lessons-dark.png) |
@@ -24,8 +26,6 @@ After the first lesson, a Google sign-in is needed to go on, so that progress fo
 - **Designed for the reader.** Large text and buttons, one main action per screen, read-aloud, voice input, and a warm look built from the blocks of the app's icon, in light and dark.
 - **Privacy.** A task people write in order to copy it never leaves their device. The app records which screens they visited and where they got stuck. The one exception is a question they choose to send to the developer.
 - **Hebrew grammar.** Texts address each person in the right gender, from a single text file.
-
-Plain JavaScript with no framework, no build step and no runtime dependencies. It runs on a Cloudflare Worker with a D1 database.
 
 ## Run it
 
