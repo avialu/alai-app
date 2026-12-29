@@ -31,7 +31,7 @@ Avia owns the project and often works from a phone.
 - The only address that may show up before the push is `170428061+avialu@users.noreply.github.com`. Set it with `git config user.email`.
 
 ## Rules
-- General rules: avialu/aviai, `rules/all.md`. Always: free plans only, run the checks above before saying something is done, work on a branch with a PR, merge to `main` only when Avia approves, no passwords or keys in code, commits, PRs or logs (they are Cloudflare secrets), and ask Avia before deleting data or Cloudflare resources or making anything public.
+- General rules: avialu/aviai, `shared/rules.md` and `roles/code-writer/role.md`. Always: free plans only, run the checks above before saying something is done, work on a branch with a PR, merge to `main` only when Avia approves, no passwords or keys in code, commits, PRs or logs (they are Cloudflare secrets), and ask Avia before deleting data or Cloudflare resources or making anything public.
 - ALAI runs no AI: practice uses prepared answers, and the real thing happens in the learner's own free app. Never connect it to an AI on Avia's account, and never ask learners for a key.
 - Privacy: never store or log what users write (the one exception is in `SPEC.md`). Anything new that is collected also goes into `public/privacy.html`.
 - Code and keys in English, interface in Hebrew (RTL).
